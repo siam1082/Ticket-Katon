@@ -163,13 +163,20 @@ func buildSeatPlan(vtype domain.TransportType, layout map[string]any, baseFare f
 		if t, _ := layout["type"].(string); t == "2x1" {
 			perRow = 3
 		}
+		class, _ := layout["class"].(string)
+		if class == "" {
+			class = "AC_CHAIR"
+		}
+		if class != "AC_CHAIR" && class != "NON_AC_CHAIR" {
+			return nil, errors.New("bus class must be AC_CHAIR or NON_AC_CHAIR")
+		}
 		var seats []domain.SeatSpec
 		for row := 0; row < 10; row++ {
 			for n := 1; n <= perRow; n++ {
 				seats = append(seats, domain.SeatSpec{
 					SeatNumber:  fmt.Sprintf("%c%d", 'A'+row, n),
-					DeckOrClass: "AC_CHAIR",
-					Fare:        round2(baseFare),
+					DeckOrClass: class,
+					Fare:        round2(baseFare * busFareMultiplier(class)),
 				})
 			}
 		}
@@ -189,9 +196,9 @@ func buildSeatPlan(vtype domain.TransportType, layout map[string]any, baseFare f
 			if strings.TrimSpace(name) == "" || strings.TrimSpace(class) == "" || total < 1 || total > 200 {
 				return nil, errors.New("this train has an invalid coach configuration")
 			}
-			mult := 1.0
-			if class == "SNIGDHA" {
-				mult = 1.4
+			mult := trainFareMultiplier(class)
+			if mult == 0 {
+				return nil, fmt.Errorf("unsupported train class %q", class)
 			}
 			for n := 1; n <= int(total); n++ {
 				seats = append(seats, domain.SeatSpec{
@@ -214,6 +221,7 @@ func buildSeatPlan(vtype domain.TransportType, layout map[string]any, baseFare f
 			{"CABIN-", 201, 208, "CABIN_SINGLE", 2.0},
 			{"CABIN-", 301, 304, "CABIN_DOUBLE", 3.5},
 			{"CABIN-", 401, 402, "VIP_CABIN", 5.0},
+			{"CABIN-", 501, 502, "AC_CABIN", 4.5},
 		}
 		var seats []domain.SeatSpec
 		for _, g := range groups {
@@ -229,6 +237,28 @@ func buildSeatPlan(vtype domain.TransportType, layout map[string]any, baseFare f
 	}
 
 	return nil, fmt.Errorf("trips for %s vehicles are not supported in this demo", vtype)
+}
+
+func busFareMultiplier(class string) float64 {
+	if class == "NON_AC_CHAIR" {
+		return 0.85
+	}
+	return 1
+}
+
+func trainFareMultiplier(class string) float64 {
+	switch class {
+	case "SHOVON_CHAIR":
+		return 1
+	case "SNIGDHA", "AC_SEAT":
+		return 1.4
+	case "CABIN":
+		return 2.5
+	case "AC_BERTH":
+		return 2.2
+	default:
+		return 0
+	}
 }
 
 var (
@@ -294,7 +324,14 @@ func buildLayoutConfig(req *domain.CreateVehicleRequest) (map[string]any, error)
 		if layout != "2x2" && layout != "2x1" {
 			return nil, errors.New("bus layout must be 2x2 or 2x1")
 		}
-		return map[string]any{"type": layout}, nil
+		class := strings.ToUpper(strings.TrimSpace(req.BusClass))
+		if class == "" {
+			class = "AC_CHAIR"
+		}
+		if class != "AC_CHAIR" && class != "NON_AC_CHAIR" {
+			return nil, errors.New("bus class must be AC_CHAIR or NON_AC_CHAIR")
+		}
+		return map[string]any{"type": layout, "class": class}, nil
 
 	case domain.TransportLaunch:
 		return map[string]any{"type": "cabin_and_deck"}, nil
@@ -316,8 +353,8 @@ func buildLayoutConfig(req *domain.CreateVehicleRequest) (map[string]any, error)
 			seen[name] = true
 
 			class := strings.ToUpper(strings.TrimSpace(c.Class))
-			if class != "SNIGDHA" && class != "SHOVON_CHAIR" {
-				return nil, errors.New("coach class must be SNIGDHA or SHOVON_CHAIR")
+			if trainFareMultiplier(class) == 0 {
+				return nil, errors.New("coach class must be SNIGDHA, SHOVON_CHAIR, AC_SEAT, AC_BERTH or CABIN")
 			}
 			layout := strings.TrimSpace(c.Layout)
 			if layout == "" {

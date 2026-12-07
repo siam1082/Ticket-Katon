@@ -37,21 +37,24 @@ func mapUniqueViolation(err error) error {
 	return nil
 }
 
-func (r *bookingRepository) GetSeatsFare(ctx context.Context, tripID string, seatNumbers []string) (float64, error) {
+func (r *bookingRepository) GetSeatsFare(ctx context.Context, tripID string, seatNumbers []string, seatClass string) (float64, error) {
 	// Only seats that are still sellable: not booked, trip scheduled and not yet departed.
+	classPredicate := seatClassPredicate("s", "v", "$3")
 	query := `
 		SELECT COALESCE(SUM(s.fare), 0), COUNT(*)
 		FROM trip_seat_inventory s
 		JOIN trips t ON t.id = s.trip_id
+		JOIN vehicles v ON v.id = t.vehicle_id
 		WHERE s.trip_id = $1
 		  AND s.seat_number = ANY($2)
+		  AND ` + classPredicate + `
 		  AND s.status <> 'BOOKED'
 		  AND t.status = 'SCHEDULED'
 		  AND t.departure_time > NOW()
 	`
 	var totalFare float64
 	var found int
-	if err := r.db.QueryRow(ctx, query, tripID, seatNumbers).Scan(&totalFare, &found); err != nil {
+	if err := r.db.QueryRow(ctx, query, tripID, seatNumbers, seatClass).Scan(&totalFare, &found); err != nil {
 		return 0, fmt.Errorf("failed to calculate seats fare: %w", err)
 	}
 	if found != len(seatNumbers) {

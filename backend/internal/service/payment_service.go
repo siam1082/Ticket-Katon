@@ -53,6 +53,7 @@ func (s *bookingService) InitiatePayment(
 	if err := validateConfirmRequest(&domain.ConfirmBookingRequest{
 		TripID:     req.TripID,
 		Seats:      req.Seats,
+		SeatClass:  req.SeatClass,
 		Passengers: req.Passengers,
 		Payment:    domain.PaymentPayload{Gateway: req.Gateway, TransactionID: "server-generated"},
 	}); err != nil {
@@ -64,7 +65,7 @@ func (s *bookingService) InitiatePayment(
 		return nil, err
 	}
 
-	amount, err := s.bookingRepo.GetSeatsFare(ctx, req.TripID, req.Seats)
+	amount, err := s.bookingRepo.GetSeatsFare(ctx, req.TripID, req.Seats, req.SeatClass)
 	if err != nil {
 		if errors.Is(err, repository.ErrSeatsUnavailable) {
 			return nil, domain.NewBookingError(domain.ErrSeatsTaken,

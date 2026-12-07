@@ -5,6 +5,7 @@ package domain
 type InitiatePaymentRequest struct {
 	TripID     string          `json:"trip_id"`
 	Seats      []string        `json:"seats"`
+	SeatClass  string          `json:"seat_class,omitempty"`
 	Passengers []PassengerInfo `json:"passengers"`
 	Gateway    PaymentGateway  `json:"gateway"`
 }

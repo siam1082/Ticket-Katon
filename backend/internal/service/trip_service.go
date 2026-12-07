@@ -47,6 +47,9 @@ func (s *TripService) Search(ctx context.Context, params repository.TripSearchPa
 	if params.TravelDate == "" {
 		return nil, errors.New("travel_date (YYYY-MM-DD) is required")
 	}
+	if params.SeatClass != "" && !validSeatClassFilter(params.TransportType, params.SeatClass) {
+		return nil, errors.New("seat class is not valid for this transport type")
+	}
 
 	parsedDate, err := time.Parse("2006-01-02", params.TravelDate)
 	if err != nil {
@@ -60,6 +63,22 @@ func (s *TripService) Search(ctx context.Context, params repository.TripSearchPa
 	}
 
 	return s.searchResolved(ctx, params)
+}
+
+func validSeatClassFilter(transportType, seatClass string) bool {
+	classes := map[string]map[string]bool{
+		"BUS":    {"AC": true, "NON_AC": true},
+		"TRAIN":  {"AC": true, "SHOVON": true, "CABIN": true},
+		"LAUNCH": {"STANDARD": true, "CABIN": true, "AC_CABIN": true},
+	}
+	return classes[strings.ToUpper(strings.TrimSpace(transportType))][strings.ToUpper(strings.TrimSpace(seatClass))]
+}
+
+func (s *TripService) ValidateSeatsClass(ctx context.Context, tripID string, seats []string, seatClass string) error {
+	if seatClass == "" {
+		return nil
+	}
+	return s.repo.ValidateSeatsClass(ctx, tripID, seats, seatClass)
 }
 
 // searchResolved searches every stored spelling of the typed cities (for example both

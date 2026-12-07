@@ -16,7 +16,7 @@ func TestBuildSeatPlanCounts(t *testing.T) {
 	}{
 		{"bus 2x2", domain.TransportBus, map[string]any{"type": "2x2"}, 40},
 		{"bus 2x1", domain.TransportBus, map[string]any{"type": "2x1"}, 30},
-		{"launch", domain.TransportLaunch, map[string]any{"type": "cabin_and_deck"}, 54},
+		{"launch", domain.TransportLaunch, map[string]any{"type": "cabin_and_deck"}, 56},
 		{
 			"train two coaches", domain.TransportTrain,
 			map[string]any{"coaches": []any{
@@ -87,7 +87,7 @@ func TestBuildLayoutConfig(t *testing.T) {
 		{"bad bus layout", domain.CreateVehicleRequest{Type: domain.TransportBus, BusLayout: "3x3"}, "2x2 or 2x1"},
 		{"train with no coaches", domain.CreateVehicleRequest{Type: domain.TransportTrain}, "between 1 and 12"},
 		{"bad coach name", domain.CreateVehicleRequest{Type: domain.TransportTrain, Coaches: []domain.CoachConfig{{CoachName: "K1", Class: "SNIGDHA", TotalSeats: 10}}}, "1 to 4 letters"},
-		{"bad class", domain.CreateVehicleRequest{Type: domain.TransportTrain, Coaches: []domain.CoachConfig{{CoachName: "KA", Class: "FIRST", TotalSeats: 10}}}, "SNIGDHA or SHOVON_CHAIR"},
+		{"bad class", domain.CreateVehicleRequest{Type: domain.TransportTrain, Coaches: []domain.CoachConfig{{CoachName: "KA", Class: "FIRST", TotalSeats: 10}}}, "SNIGDHA, SHOVON_CHAIR"},
 		{"too many seats", domain.CreateVehicleRequest{Type: domain.TransportTrain, Coaches: []domain.CoachConfig{{CoachName: "KA", Class: "SNIGDHA", TotalSeats: 500}}}, "1 and 120"},
 		{"duplicate coach", domain.CreateVehicleRequest{Type: domain.TransportTrain, Coaches: []domain.CoachConfig{
 			{CoachName: "KA", Class: "SNIGDHA", TotalSeats: 10}, {CoachName: "ka", Class: "SNIGDHA", TotalSeats: 10}}}, "listed twice"},

@@ -1,6 +1,5 @@
 package http
 
-
 import (
 	"encoding/json"
 	"errors"
@@ -8,20 +7,23 @@ import (
 
 	"ticket-katon-backend/internal/middleware"
 	"ticket-katon-backend/internal/pkg/token"
+	"ticket-katon-backend/internal/repository"
 	"ticket-katon-backend/internal/service"
 )
 
 type SeatLockHandler struct {
 	lockService *service.SeatLockService
+	tripService *service.TripService
 }
 
-func NewSeatLockHandler(lockService *service.SeatLockService) *SeatLockHandler {
-	return &SeatLockHandler{lockService: lockService}
+func NewSeatLockHandler(lockService *service.SeatLockService, tripService *service.TripService) *SeatLockHandler {
+	return &SeatLockHandler{lockService: lockService, tripService: tripService}
 }
 
 type HoldSeatsRequest struct {
 	TripID      string   `json:"trip_id"`
 	SeatNumbers []string `json:"seat_numbers"`
+	SeatClass   string   `json:"seat_class,omitempty"`
 }
 
 type HoldSeatsResponse struct {
@@ -63,6 +65,20 @@ func (h *SeatLockHandler) Hold(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]string{"error": "trip_id and seat_numbers are required"})
 		return
 	}
+	if req.SeatClass != "" {
+		if !validSeatClassForTrip(req.SeatClass) {
+			writeSeatLockError(w, http.StatusBadRequest, "invalid seat class")
+			return
+		}
+		if err := h.tripService.ValidateSeatsClass(r.Context(), req.TripID, req.SeatNumbers, req.SeatClass); err != nil {
+			if errors.Is(err, repository.ErrSeatClassMismatch) {
+				writeSeatLockError(w, http.StatusBadRequest, "one or more selected seats are outside this class or deck")
+			} else {
+				writeSeatLockError(w, http.StatusInternalServerError, "could not validate the selected seat class")
+			}
+			return
+		}
+	}
 
 	err := h.lockService.HoldSeats(r.Context(), req.TripID, req.SeatNumbers, userID)
 	if err != nil {
@@ -88,6 +104,21 @@ func (h *SeatLockHandler) Hold(w http.ResponseWriter, r *http.Request) {
 		SeatsHeld:        req.SeatNumbers,
 		ExpiresInSeconds: int(service.LockTTL.Seconds()),
 	})
+}
+
+func validSeatClassForTrip(seatClass string) bool {
+	switch seatClass {
+	case "AC", "NON_AC", "SHOVON", "CABIN", "STANDARD", "AC_CABIN":
+		return true
+	default:
+		return false
+	}
+}
+
+func writeSeatLockError(w http.ResponseWriter, status int, message string) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]string{"error": message})
 }
 
 // Release handles POST /api/v1/seats/release

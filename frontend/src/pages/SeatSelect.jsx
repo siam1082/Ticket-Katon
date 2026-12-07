@@ -5,6 +5,7 @@ import API from '../services/api';
 import PageLoader from '../components/PageLoader';
 import { rememberTransportType } from '../hooks/useTransportType';
 import { useAuth } from '../context/AuthContext';
+import { SEAT_CLASS_OPTIONS, seatClassMatches } from '../constants/seatClasses';
 import './SeatSelect.css';
 
 const GATEWAYS = [
@@ -85,8 +86,9 @@ function SeatGrid({ seats, selectedNo, onPick }) {
 }
 
 export default function SeatSelect() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const tripId = searchParams.get('tripId');
+  const seatClass = searchParams.get('class') || '';
   const navigate = useNavigate();
   const { isAuthenticated, user } = useAuth();
 
@@ -119,6 +121,14 @@ export default function SeatSelect() {
       setLoading(false);
     }
   }, [tripId]);
+
+  const changeSeatClass = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set('class', value);
+    else next.delete('class');
+    setSearchParams(next);
+    setSelected(null);
+  };
 
   useEffect(() => {
     if (!tripId) {
@@ -208,7 +218,7 @@ export default function SeatSelect() {
     setError('');
     setNotice('');
     try {
-      const res = await API.post('/seats/hold', { trip_id: tripId, seat_numbers: [selected.seat_number] });
+      const res = await API.post('/seats/hold', { trip_id: tripId, seat_numbers: [selected.seat_number], seat_class: seatClass });
       const seconds = res.data?.expires_in_seconds || 300;
       setPassenger({
         name: user?.full_name || user?.name || '',
@@ -237,6 +247,7 @@ export default function SeatSelect() {
       const res = await API.post('/payments/initiate', {
         trip_id: tripId,
         seats: [selected.seat_number],
+        seat_class: seatClass,
         passengers: [
           {
             name: passenger.name.trim(),
@@ -320,6 +331,10 @@ export default function SeatSelect() {
       groups[name].push(seat);
       return groups;
     }, {}) || {};
+  const transportKey = String(layout?.transport_type || '').toLowerCase();
+  const visibleSeatGroups = Object.entries(seatGroups).filter(([category]) =>
+    seatClassMatches(layout?.transport_type, category, seatClass),
+  );
   const groupCount = Object.keys(seatGroups).length;
   const gw = GATEWAYS.find((g) => g.id === gateway);
 
@@ -329,6 +344,18 @@ export default function SeatSelect() {
       <p className="ss-muted">
         <strong>{layout?.operator_name}</strong> · Reg: {layout?.registration_no} · {layout?.transport_type}
       </p>
+
+      {(SEAT_CLASS_OPTIONS[transportKey] || []).length > 0 && (
+        <label className="ss-class-filter">
+          {layout?.transport_type === 'LAUNCH' ? 'Deck / cabin' : 'Seat class'}
+          <select value={seatClass} onChange={(e) => changeSeatClass(e.target.value)}>
+            <option value="">All classes</option>
+            {SEAT_CLASS_OPTIONS[transportKey].map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </label>
+      )}
 
       {error && (
         <div className="ss-alert ss-alert--error" role="alert">
@@ -341,7 +368,7 @@ export default function SeatSelect() {
         </div>
       )}
 
-      {Object.entries(seatGroups).map(([title, seats]) => (
+      {visibleSeatGroups.map(([title, seats]) => (
         <section key={title} className="ss-group">
           {groupCount > 1 && <h4>{title.replace(/_/g, ' ')}</h4>}
           <SeatGrid seats={seats} selectedNo={selected?.seat_number} onPick={handleSeatClick} />

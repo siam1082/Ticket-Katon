@@ -97,18 +97,26 @@ type SeatMetadata struct {
 // -----------------------------------------------------------------------------
 
 type TripSearchResult struct {
-	ID             string        `json:"id"`
-	OperatorName   string        `json:"operator_name"`
-	RegistrationNo string        `json:"registration_no"`
-	TransportType  TransportType `json:"transport_type"`
-	CategoryName   string        `json:"category_name"`
-	Origin         string        `json:"origin"`
-	Destination    string        `json:"destination"`
-	DepartureTime  time.Time     `json:"departure_time"`
-	ArrivalTime    time.Time     `json:"arrival_time"`
-	BaseFare       float64       `json:"base_fare"`
-	TotalSeats     int           `json:"total_seats"`
-	AvailableSeats int           `json:"available_seats"`
+	ID             string                  `json:"id"`
+	OperatorName   string                  `json:"operator_name"`
+	RegistrationNo string                  `json:"registration_no"`
+	TransportType  TransportType           `json:"transport_type"`
+	CategoryName   string                  `json:"category_name"`
+	Origin         string                  `json:"origin"`
+	Destination    string                  `json:"destination"`
+	DepartureTime  time.Time               `json:"departure_time"`
+	ArrivalTime    time.Time               `json:"arrival_time"`
+	BaseFare       float64                 `json:"base_fare"`
+	TotalSeats     int                     `json:"total_seats"`
+	AvailableSeats int                     `json:"available_seats"`
+	SeatClasses    []SeatClassAvailability `json:"seat_classes"`
+}
+
+type SeatClassAvailability struct {
+	Class          string  `json:"class"`
+	TotalSeats     int     `json:"total_seats"`
+	AvailableSeats int     `json:"available_seats"`
+	Fare           float64 `json:"fare"`
 }
 
 type TripSeatLayoutResponse struct {
@@ -222,6 +230,7 @@ type PaymentPayload struct {
 type ConfirmBookingRequest struct {
 	TripID     string          `json:"trip_id"`
 	Seats      []string        `json:"seats"`
+	SeatClass  string          `json:"seat_class,omitempty"`
 	Passengers []PassengerInfo `json:"passengers"`
 	Payment    PaymentPayload  `json:"payment"`
 }

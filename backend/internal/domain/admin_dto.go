@@ -80,6 +80,7 @@ type CreateVehicleRequest struct {
 	RegistrationNo string        `json:"registration_no"`
 	Type           TransportType `json:"type"`
 	BusLayout      string        `json:"bus_layout"` // BUS only: 2x2 or 2x1
+	BusClass       string        `json:"bus_class"`  // AC_CHAIR or NON_AC_CHAIR
 	Coaches        []CoachConfig `json:"coaches"`    // TRAIN only
 }
 

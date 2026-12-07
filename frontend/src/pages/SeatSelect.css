@@ -26,6 +26,25 @@
   font-size: 14px;
 }
 
+.ss-class-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ss-class-filter select {
+  min-height: 40px;
+  padding: 0 34px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--ink);
+}
+
 .ss-alert {
   display: flex;
   align-items: center;
@@ -61,11 +80,21 @@
 
 .ss-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  grid-template-columns: repeat(4, minmax(54px, 1fr));
+  max-width: 420px;
+  margin: 0 auto;
   gap: 10px;
   padding: 16px;
   background: #f8fafc;
   border-radius: 12px;
+}
+
+@media (max-width: 480px) {
+  .ss-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    padding: 10px;
+  }
 }
 
 .ss-bus {

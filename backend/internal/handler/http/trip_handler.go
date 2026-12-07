@@ -30,6 +30,7 @@ func (h *TripHandler) SearchTrips(w http.ResponseWriter, r *http.Request) {
 		Destination:   destination,
 		TravelDate:    travelDate,
 		TransportType: transportType,
+		SeatClass:     r.URL.Query().Get("class"),
 	}
 
 	results, err := h.svc.Search(r.Context(), params)

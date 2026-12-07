@@ -70,7 +70,7 @@ func main() {
 	authHdl := httpHandler.NewAuthHandler(authSvc)
 	cityHdl := httpHandler.NewCityHandler(citySvc)
 	tripHdl := httpHandler.NewTripHandler(tripSvc)
-	seatLockHdl := httpHandler.NewSeatLockHandler(seatLockSvc)
+	seatLockHdl := httpHandler.NewSeatLockHandler(seatLockSvc, tripSvc)
 	bookingHdl := httpHandler.NewBookingHandler(bookingSvc)
 	adminTripHdl := httpHandler.NewAdminTripHandler(adminSvc)
 	paymentHdl := httpHandler.NewPaymentHandler(bookingSvc)

@@ -185,7 +185,7 @@ func (s *bookingService) ConfirmBooking(
 	}
 
 	// 2. Total fare (per-seat fare from the inventory)
-	totalAmount, err := s.bookingRepo.GetSeatsFare(ctx, req.TripID, req.Seats)
+	totalAmount, err := s.bookingRepo.GetSeatsFare(ctx, req.TripID, req.Seats, req.SeatClass)
 	if err != nil {
 		if errors.Is(err, repository.ErrSeatsUnavailable) {
 			return nil, domain.NewBookingError(domain.ErrSeatsTaken, "one or more seats are not available (already booked, unknown, or the trip has departed)")

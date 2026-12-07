@@ -17,6 +17,7 @@ var (
 	ErrTripOverlap          = errors.New("vehicle already has a trip in that time window")
 	ErrReferenceNotFound    = errors.New("vehicle or route not found")
 	ErrAlreadyExists        = errors.New("already exists")
+	ErrSeatClassMismatch    = errors.New("selected seats do not belong to the selected class")
 )
 
 type UserRepository interface {
@@ -54,11 +55,13 @@ type TripSearchParams struct {
 	Destination   string
 	TravelDate    string // Format: YYYY-MM-DD
 	TransportType string // BUS, LAUNCH, or empty
+	SeatClass     string // transport-specific filter: AC, NON_AC, SHOVON, CABIN, STANDARD, AC_CABIN
 }
 
 type TripRepository interface {
 	SearchTrips(ctx context.Context, params TripSearchParams) ([]domain.TripSearchResult, error)
 	GetTripSeatLayout(ctx context.Context, tripID string) (*domain.TripSeatLayoutResponse, error)
+	ValidateSeatsClass(ctx context.Context, tripID string, seatNumbers []string, seatClass string) error
 }
 
 type BookingRepository interface {
@@ -73,7 +76,7 @@ type BookingRepository interface {
 
 	// GetSeatsFare returns the total fare of the given seats.
 	// It returns an error if any requested seat does not exist for the trip.
-	GetSeatsFare(ctx context.Context, tripID string, seatNumbers []string) (float64, error)
+	GetSeatsFare(ctx context.Context, tripID string, seatNumbers []string, seatClass string) (float64, error)
 
 	// CreatePendingBooking stores a PENDING booking, its tickets and an INITIATED payment.
 	// Older PENDING bookings of the same user and trip are cancelled first.

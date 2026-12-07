@@ -4,6 +4,7 @@ import { Bus, Train, Ship, Clock, MapPin, ArrowRight, Armchair, ChevronLeft, Che
 import API from '../services/api';
 import PageLoader from '../components/PageLoader';
 import { rememberTransportType } from '../hooks/useTransportType';
+import { SEAT_CLASS_OPTIONS } from '../constants/seatClasses';
 import './SearchResults.css';
 
 const TYPES = {
@@ -54,7 +55,7 @@ function SeatsBadge({ available, total }) {
 }
 
 export default function SearchResults() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const rawType = searchParams.get('type');
@@ -62,13 +63,14 @@ export default function SearchResults() {
   const from = searchParams.get('from') || '';
   const to = searchParams.get('to') || '';
   const date = searchParams.get('date') || '';
+  const seatClass = searchParams.get('class') || '';
 
   const [attempt, setAttempt] = useState(0); // bumped by "Try again"
   const [sort, setSort] = useState('time');
   const [state, setState] = useState({ key: '', trips: [], error: '', at: 0 });
 
   // One key per search. While the stored result belongs to an older key, we are loading.
-  const queryKey = `${type}|${from}|${to}|${date}|${attempt}`;
+  const queryKey = `${type}|${from}|${to}|${date}|${seatClass}|${attempt}`;
   const loading = state.key !== queryKey;
 
   useEffect(() => {
@@ -77,7 +79,7 @@ export default function SearchResults() {
 
     (async () => {
       try {
-        const res = await API.get('/trips/search', { params: { origin: from, destination: to, date, type } });
+        const res = await API.get('/trips/search', { params: { origin: from, destination: to, date, type, class: seatClass } });
         const trips = Array.isArray(res.data) ? res.data : res.data?.data || [];
         if (!cancelled) setState({ key: queryKey, trips, error: '', at: Date.now() });
       } catch (err) {
@@ -89,13 +91,21 @@ export default function SearchResults() {
     return () => {
       cancelled = true;
     };
-  }, [queryKey, type, from, to, date]);
+  }, [queryKey, type, from, to, date, seatClass]);
 
   const trips = useMemo(() => [...state.trips].sort(SORTS[sort]), [state.trips, sort]);
 
   const goToDate = (iso) => {
     const params = new URLSearchParams({ type, from, to, date: iso });
+    if (seatClass) params.set('class', seatClass);
     navigate(`/search?${params.toString()}`, { replace: true });
+  };
+
+  const changeSeatClass = (value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set('class', value);
+    else next.delete('class');
+    setSearchParams(next);
   };
 
   const { Icon: TypeIcon, label: typeLabel } = TYPES[type];
@@ -112,7 +122,7 @@ export default function SearchResults() {
           <p>{formatDay(date)}</p>
         </div>
         <div className="sr-summary-actions">
-          <button type="button" className="sr-ghost" onClick={() => navigate(`/?type=${type}`)}>
+          <button type="button" className="sr-ghost" onClick={() => navigate(`/?type=${type}${seatClass ? `&class=${encodeURIComponent(seatClass)}` : ''}`)}>
             <Pencil size={14} aria-hidden="true" /> Modify search
           </button>
         </div>
@@ -158,6 +168,13 @@ export default function SearchResults() {
                 <option value="seats">Most seats</option>
               </select>
             </label>
+            <label>
+              {type === 'launch' ? 'Deck / cabin' : 'Seat class'}
+              <select value={seatClass} onChange={(e) => changeSeatClass(e.target.value)}>
+                <option value="">Any class</option>
+                {(SEAT_CLASS_OPTIONS[type] || []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </label>
           </div>
 
           <ul className="sr-list">
@@ -179,6 +196,13 @@ export default function SearchResults() {
                           {t.registration_no}
                           {t.category_name ? ` · ${t.category_name}` : ''}
                         </small>
+                        {Array.isArray(t.seat_classes) && t.seat_classes.length > 0 && (
+                          <span className="sr-class-options">
+                            {t.seat_classes.map((item) => (
+                              <span key={item.class}>{item.class.replace(/_/g, ' ')} · {item.available_seats}/{item.total_seats} · {item.fare} BDT</span>
+                            ))}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -206,7 +230,11 @@ export default function SearchResults() {
                       type="button"
                       className="btn-primary"
                       disabled={soldOut || departed}
-                      onClick={() => navigate(`/seat-select?tripId=${t.id}`)}
+                      onClick={() => {
+                        const params = new URLSearchParams({ tripId: t.id });
+                        if (seatClass) params.set('class', seatClass);
+                        navigate(`/seat-select?${params.toString()}`);
+                      }}
                     >
                       <Armchair size={16} aria-hidden="true" />
                       {departed ? 'Departed' : soldOut ? 'Sold out' : 'Select seats'}

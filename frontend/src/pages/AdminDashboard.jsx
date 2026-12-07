@@ -10,12 +10,12 @@ const EMPTY_ROUTE = { origin_city: '', destination_city: '' };
 const EMPTY_OPERATOR = { name: '', type: 'BUS', contact_phone: '' };
 const EMPTY_ADMIN = { operatorId: '', email: '', fullName: '', phone: '', password: '' };
 const EMPTY_COACH = { coach_name: '', class: 'SNIGDHA', layout: '2x2', total_seats: 60 };
-const EMPTY_VEHICLE = { operatorId: '', registrationNo: '', busLayout: '2x2', coaches: [{ ...EMPTY_COACH, coach_name: 'KA' }] };
+const EMPTY_VEHICLE = { operatorId: '', registrationNo: '', busLayout: '2x2', busClass: 'AC_CHAIR', coaches: [{ ...EMPTY_COACH, coach_name: 'KA' }] };
 
 function layoutSummary(v) {
   const cfg = v.seat_layout_config || {};
-  if (v.type === 'BUS') return `${cfg.type || '2x2'} seats`;
-  if (v.type === 'LAUNCH') return 'Deck + cabins';
+  if (v.type === 'BUS') return `${cfg.class === 'NON_AC_CHAIR' ? 'Non-AC' : 'AC'} · ${cfg.type || '2x2'}`;
+  if (v.type === 'LAUNCH') return 'Standard deck + cabins, including AC cabins';
   if (v.type === 'TRAIN' && Array.isArray(cfg.coaches)) {
     return cfg.coaches.map((c) => `${c.coach_name} (${c.total_seats})`).join(', ');
   }
@@ -173,7 +173,10 @@ export default function AdminDashboard() {
         registration_no: vehicleForm.registrationNo,
         type: vehicleOperator.type,
       };
-      if (vehicleOperator.type === 'BUS') payload.bus_layout = vehicleForm.busLayout;
+      if (vehicleOperator.type === 'BUS') {
+        payload.bus_layout = vehicleForm.busLayout;
+        payload.bus_class = vehicleForm.busClass;
+      }
       if (vehicleOperator.type === 'TRAIN') {
         payload.coaches = vehicleForm.coaches.map((c) => ({ ...c, total_seats: Number(c.total_seats) }));
       }
@@ -451,18 +454,28 @@ export default function AdminDashboard() {
                   </div>
 
                   {vehicleOperator?.type === 'BUS' && (
-                    <div className="form-field">
-                      <label htmlFor="busLayout">Seat layout</label>
-                      <select id="busLayout" value={vehicleForm.busLayout}
-                        onChange={(e) => setVehicleForm({ ...vehicleForm, busLayout: e.target.value })}>
-                        <option value="2x2">2 + 2 (40 seats)</option>
-                        <option value="2x1">2 + 1 (30 seats)</option>
-                      </select>
-                    </div>
+                    <>
+                      <div className="form-field">
+                        <label htmlFor="busClass">Bus class</label>
+                        <select id="busClass" value={vehicleForm.busClass}
+                          onChange={(e) => setVehicleForm({ ...vehicleForm, busClass: e.target.value })}>
+                          <option value="AC_CHAIR">AC</option>
+                          <option value="NON_AC_CHAIR">Non-AC</option>
+                        </select>
+                      </div>
+                      <div className="form-field">
+                        <label htmlFor="busLayout">Seat layout</label>
+                        <select id="busLayout" value={vehicleForm.busLayout}
+                          onChange={(e) => setVehicleForm({ ...vehicleForm, busLayout: e.target.value })}>
+                          <option value="2x2">2 + 2 (40 seats)</option>
+                          <option value="2x1">2 + 1 (30 seats)</option>
+                        </select>
+                      </div>
+                    </>
                   )}
 
                   {vehicleOperator?.type === 'LAUNCH' && (
-                    <p className="muted ad-wide">Launches use the standard layout: 40 deck seats and 14 cabins (single, double and VIP).</p>
+                    <p className="muted ad-wide">Launches include standard deck seats, single/double/VIP cabins and AC cabins.</p>
                   )}
 
                   {vehicleOperator?.type === 'TRAIN' && (
@@ -475,6 +488,9 @@ export default function AdminDashboard() {
                           <select aria-label="Class" value={c.class} onChange={(e) => setCoach(i, 'class', e.target.value)}>
                             <option value="SNIGDHA">Snigdha</option>
                             <option value="SHOVON_CHAIR">Shovon chair</option>
+                            <option value="CABIN">Cabin</option>
+                            <option value="AC_SEAT">AC seat</option>
+                            <option value="AC_BERTH">AC berth</option>
                           </select>
                           <select aria-label="Layout" value={c.layout} onChange={(e) => setCoach(i, 'layout', e.target.value)}>
                             <option value="2x2">2 + 2</option>

@@ -9,6 +9,7 @@ import HeroBackdrop from '../components/HeroBackdrop';
 import TeamSection from '../components/TeamSection';
 import API from '../services/api';
 import { rememberTransportType } from '../hooks/useTransportType';
+import { SEAT_CLASS_OPTIONS } from '../constants/seatClasses';
 import './Home.css';
 
 const TYPES = {
@@ -64,6 +65,7 @@ export default function Home() {
   const [fromCity, setFromCity] = useState('');
   const [toCity, setToCity] = useState('');
   const [journeyDate, setJourneyDate] = useState('');
+  const [seatClass, setSeatClass] = useState(searchParams.get('class') || '');
   const [hint, setHint] = useState(null); // { field: 'from' | 'to', typed, suggestions }
   const [searching, setSearching] = useState(false);
 
@@ -86,9 +88,10 @@ export default function Home() {
     }
   };
 
-  const goToResults = (type, from, to, date) => {
+  const goToResults = (type, from, to, date, selectedClass = '') => {
     rememberTransportType(type);
     const params = new URLSearchParams({ type, from, to, date });
+    if (selectedClass) params.set('class', selectedClass);
     navigate(`/search?${params.toString()}`);
   };
 
@@ -102,7 +105,7 @@ export default function Home() {
         setHint(problem);
         return;
       }
-      goToResults(serviceType, fromCity.trim(), toCity.trim(), journeyDate);
+      goToResults(serviceType, fromCity.trim(), toCity.trim(), journeyDate, seatClass);
     } finally {
       setSearching(false);
     }
@@ -141,6 +144,7 @@ export default function Home() {
                   className={serviceType === type ? 'type-tab active' : 'type-tab'}
                   onClick={() => {
                     rememberTransportType(type);
+                    setSeatClass('');
                     setSearchParams({ type });
                   }}
                 >
@@ -165,6 +169,16 @@ export default function Home() {
                   <label htmlFor="date"><Calendar size={14} aria-hidden="true" /> Date of journey</label>
                   <input id="date" type="date" min={dateFromToday(0)} value={journeyDate}
                     onChange={(e) => setJourneyDate(e.target.value)} required />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="seatClass">{serviceType === 'launch' ? 'Deck / cabin' : 'Seat class'}</label>
+                  <select id="seatClass" value={seatClass} onChange={(e) => setSeatClass(e.target.value)}>
+                    <option value="">Any class</option>
+                    {(SEAT_CLASS_OPTIONS[serviceType] || []).map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <button type="submit" className="search-btn" disabled={searching}>
